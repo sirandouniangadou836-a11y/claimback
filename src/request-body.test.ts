@@ -39,4 +39,10 @@ describe("readJsonBody", () => {
   it("rejects malformed JSON", async () => {
     await expect(readJsonBody(request("{bad json"))).rejects.toThrow("Invalid JSON request.");
   });
+
+  it("accepts a payload whose byte length is exactly the configured limit", async () => {
+    const payload = JSON.stringify({ ok: true });
+    const req = request(payload);
+    expect(await readJsonBody(req, new TextEncoder().encode(payload).byteLength)).toEqual({ ok: true });
+  });
 });
