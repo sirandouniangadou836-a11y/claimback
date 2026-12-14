@@ -1,0 +1,13 @@
+{
+  "name": "claimback",
+  "version": "0.6.2",
+  "private": true,
+  "description": "Financial Recovery Intelligence — CLAIMBACK",
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "check": "bun build src/index.ts --target=bun --outdir=/tmp/claimback-build"
+  },
+  "engines": {
+    "bun": ">=1.2.0"
+  }
+}
