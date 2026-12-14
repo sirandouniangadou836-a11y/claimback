@@ -49,9 +49,34 @@ async function hashHex(value) {
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 async function readBody(req) {
-  const raw = await req.text();
-  if (raw.length > 12 * 1024 * 1024) fail("Request too large. Maximum 12 MB.", 413);
-  try { return JSON.parse(raw || "{}"); } catch { fail("Invalid JSON request."); }
+  const maxBytes = 12 * 1024 * 1024;
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) fail("Request too large. Maximum 12 MB.", 413);
+  if (!req.body) return {};
+  const reader = req.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        fail("Request too large. Maximum 12 MB.", 413);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try { return JSON.parse(new TextDecoder().decode(bytes) || "{}"); } catch { fail("Invalid JSON request."); }
 }
 function cookieValue(req, name) {
   for (const part of (req.headers.get("cookie") || "").split(";")) {
